@@ -1,0 +1,24 @@
+# /etc/systemd/system/mystore-api.service
+# systemd starts the API at boot and restarts it if it crashes.
+[Unit]
+Description=MyStore API
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=mystore
+WorkingDirectory=/opt/mystore
+EnvironmentFile=/etc/mystore.env
+Environment=SPRING_PROFILES_ACTIVE=prod
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/mystore/app.jar
+# Java exits with 143 when systemd stops it, which is a normal stop
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
