@@ -58,6 +58,17 @@ You need Java 17, Node 22 and MySQL 8.0.13 or newer.
 
 Without SMTP settings, emails are printed in the backend log. Open the verification link from there. Without Cloudinary, photos are saved in `backend/uploads`.
 
+## Run it with Docker
+You need Docker only. MySQL, the API and the website each run in their own container.
+
+1. Copy `.env.example` to `.env` and fill it in.
+2. Start everything, then open http://localhost:3000:
+   ```bash
+   docker compose up --build
+   ```
+
+The database and uploaded photos are kept in Docker volumes. `docker compose down -v` deletes them.
+
 ## Tests
 ```bash
 cd backend

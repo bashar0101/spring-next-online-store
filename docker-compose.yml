@@ -1,0 +1,64 @@
+# Runs the whole shop: docker compose up --build   ->   http://localhost:3000
+# Settings come from the .env file next to this one (copy .env.example).
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set it in .env}
+      MYSQL_DATABASE: mystore
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?set it in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set it in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/docker-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    # 127.0.0.1, not localhost: on the first start the image runs a temporary server without networking,
+    # and only the real server answers over TCP
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/mystore
+      DB_USERNAME: mystore_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      DB_MIGRATION_USERNAME: mystore_migrator
+      DB_MIGRATION_PASSWORD: ${MIGRATOR_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-MyStore <no-reply@localhost>}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8080
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "${PORT:-3000}:3000"
+    restart: unless-stopped
+
+# Data that must survive "docker compose down" and new images
+volumes:
+  mysql-data:
+  uploads:
