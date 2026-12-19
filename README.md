@@ -1,4 +1,4 @@
-# MyStore
+# Online Shop
 
 An online shop for perfumes. Customers search and filter perfumes, choose a size, fill a cart and order with cash on delivery. The owner has a dashboard with sales, orders, customers, stock and delivery prices.
 
